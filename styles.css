@@ -526,3 +526,9 @@ input[type=date].in{min-height:47px;-webkit-appearance:none;appearance:none}
 .donutRow>.leg{min-width:0;flex:1}
 .leg>div>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){.donutRow{flex-direction:column;align-items:stretch}.donutRow .ringwrap{align-self:center}}
+.s-XM{--sc:#f9a8d4;--st:#3b0820}.s-XT{--sc:#db2777;--st:#fff}.s-XN{--sc:#831843;--st:#fff}
+.scal .c .k{white-space:nowrap;letter-spacing:-.3px}
+.pcal .c.dim{opacity:.55}
+.pcal .c .m{font-size:10.5px}
+.msel{background:transparent;border:0;color:var(--txt);font-weight:700;font-size:17px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;padding:6px 4px;flex:1;min-width:0}
+.msel option{color:#000}

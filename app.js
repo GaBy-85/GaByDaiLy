@@ -76,9 +76,15 @@ const SHIFTS = {
   L: { n: 'Libre', t: 'Libre' },
   AP: { n: 'Asuntos propios', t: 'Asuntos propios' },
   V: { n: 'Vacaciones', t: 'Vacaciones' },
-  X: { n: 'Extra', t: 'Servicio extra', work: true }
+  XM: { n: 'Extra mañana', t: 'Turno extra de Mañana', work: true },
+  XT: { n: 'Extra tarde', t: 'Turno extra de Tarde', work: true },
+  XN: { n: 'Extra noche', t: 'Turno extra de Noche', work: true },
+  X: { n: 'Extra sin tipo', t: 'Servicio extra', work: true }
 };
-const SHIFT_TAG = { M: 'M', T: 'T', N: 'N', L: 'L', AP: 'AP', V: 'Vac', X: 'Ext' };
+const SHIFT_TAG = { M: 'M', T: 'T', N: 'N', L: 'L', AP: 'AP', V: 'Vac', XM: 'EX/M', XT: 'EX/T', XN: 'EX/N', X: 'Ext' };
+const EXTRA = ['XM', 'XT', 'XN', 'X'];
+/* «Extra sin tipo» solo para días apuntados con la versión anterior */
+const shiftKeys = (used) => Object.keys(SHIFTS).filter((k) => k !== 'X' || used);
 const CATS = {
   super: { n: 'Supermercado', e: '🛒', c: '#22c55e' },
   ocio: { n: 'Ocio y Restauración', e: '🍽️', c: '#f97316' },
@@ -285,10 +291,11 @@ function shiftInfo(date) {
   return { code, title: (inBlock ? `Día ${pos} de 7 · ` : '') + SHIFTS[code].t, sub: nw ? `Vuelves el ${longDate(nw.date).toLowerCase()} de ${SHIFTS[nw.code].n}` : '' };
 }
 function shiftStats(from, to) {
-  const s = { M: 0, T: 0, N: 0, L: 0, AP: 0, V: 0, X: 0, hx: 0, hn: 0 };
+  const s = { hx: 0, hn: 0, hxBy: { XM: 0, XT: 0, XN: 0, X: 0, P: 0 } };
+  Object.keys(SHIFTS).forEach((k) => { s[k] = 0; });
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const c = codeOf(d), x = state.days[d]; if (c) s[c]++;
-    if (x) { s.hx += x.hx || 0; s.hn += x.hn || 0; }
+    if (x) { s.hx += x.hx || 0; s.hn += x.hn || 0; if (x.hx) s.hxBy[EXTRA.includes(c) ? c : 'P'] += x.hx; }
   }
   return s;
 }
@@ -479,25 +486,29 @@ views.turnos = () => {
     const d = `${ym}-${pad(i)}`, k = codeOf(d), x = state.days[d] || {}, h = (x.hx || 0) + (x.hn || 0);
     c += `<button class="c ${k ? 'sbg s-' + k : ''} ${d === t ? 't' : ''}" data-act="day" data-d="${d}" aria-label="${i}, ${k ? SHIFTS[k].n : 'sin turno'}${noted.has(d) ? ', con nota' : ''}"><span class="n">${i}</span><span class="k">${k ? SHIFT_TAG[k] : ''}</span><span class="m">${noted.has(d) ? '<u></u>' : ''}${h ? '+' + String(r2(h)).replace('.', ',') : ''}</span></button>`;
   }
-  const a = shiftStats(`${ym}-01`, `${ym}-${n}`), b = shiftStats(`${y}-01-01`, `${y}-12-31`), work = (s) => s.M + s.T + s.N + s.X;
+  const a = shiftStats(`${ym}-01`, `${ym}-${n}`), b = shiftStats(`${y}-01-01`, `${y}-12-31`), work = (s) => s.M + s.T + s.N + s.XM + s.XT + s.XN + s.X, usedX = b.X > 0;
   const mn = state.notes.filter((x) => x.date.startsWith(ym)).sort((p, q) => (p.date + p.time).localeCompare(q.date + q.time));
   return topbar('Turnos') + shiftCard() + `
   <div class="card mt"><div class="mhead"><button data-act="calShift" data-v="-1" aria-label="Mes anterior">‹</button><button data-act="calToday" style="width:auto;color:var(--txt)"><b>${ymName(ym)}</b></button><button data-act="calShift" data-v="1" aria-label="Mes siguiente">›</button></div>
     <div class="cal scal">${c}</div>
-    <div class="lgd">${Object.keys(SHIFTS).map((k) => `<span class="s-${k}"><i></i>${SHIFTS[k].n}</span>`).join('')}</div>
+    <div class="lgd">${shiftKeys(usedX).map((k) => `<span class="s-${k}"><i></i>${SHIFTS[k].n}</span>`).join('')}</div>
     <div class="note">Toca un día para cambiar el turno o añadir nota y horas. ● nota o UNIPRO · +n horas extra o nocturnas.</div></div>
   ${head('Contador')}
   <div class="card"><table class="tbl"><tr><th></th><th>${cap(MONTHS[+ym.slice(5) - 1])}</th><th>${y}</th></tr>
-    ${Object.keys(SHIFTS).map((k) => `<tr class="s-${k}"><td><i></i>${SHIFTS[k].n}</td><td>${a[k]}</td><td>${b[k]}</td></tr>`).join('')}
+    ${shiftKeys(usedX).map((k) => `<tr class="s-${k}"><td><i></i>${SHIFTS[k].n}</td><td>${a[k]}</td><td>${b[k]}</td></tr>`).join('')}
     <tr><td>Días trabajados</td><td>${work(a)}</td><td>${work(b)}</td></tr>
     <tr><td>Horas extra</td><td>${hrs(a.hx)}</td><td>${hrs(b.hx)}</td></tr>
+    ${hxRows(a, b)}
     <tr><td>Horas nocturnas</td><td>${hrs(a.hn)}</td><td>${hrs(b.hn)}</td></tr></table></div>
   ${mn.length ? head('Notas del mes') + `<div class="card" style="padding:4px 14px">${mn.map((x) => noteRow(x, true)).join('')}</div>` : ''}`;
 };
+const HX_N = { XM: 'EX/M', XT: 'EX/T', XN: 'EX/N', X: 'Extra sin tipo', P: 'En turno normal' };
+const hxRows = (a, b) => Object.keys(HX_N).filter((k) => a.hxBy[k] || b.hxBy[k]).map((k) => `<tr><td style="padding-left:14px">· ${HX_N[k]}</td><td>${hrs(a.hxBy[k])}</td><td>${hrs(b.hxBy[k])}</td></tr>`).join('');
 function daySheet(d) {
   const x = state.days[d] || {}, base = baseCode(d), ns = notesOf(d);
   openSheet(sheetTitle(longDate(d), `Patrón: ${base ? SHIFTS[base].n : 'sin turno'}`) +
-    `<div class="flabel">Turno</div>${chips('shift', [['', 'Según patrón'], ...Object.keys(SHIFTS).map((k) => [k, SHIFTS[k].n, 'sbg s-' + k])], x.s || '')}
+    `<div class="flabel">Turno</div>${chips('shift', [['', 'Según patrón'], ...shiftKeys(x.s === 'X').map((k) => [k, SHIFT_TAG[k].startsWith('EX') ? SHIFT_TAG[k] : SHIFTS[k].n, 'sbg s-' + k])], x.s || '')}
+    <div class="note">EX/M, EX/T y EX/N son turnos extra de mañana, tarde y noche. Las horas extra de ese día cuentan en su tipo.</div>
     ${field('Aplicar el turno hasta (para varios días seguidos)', inp('dUntil', d, `type="date" min="${d}"`))}
     <div class="grid2">${field('Horas extra', inp('dHx', x.hx ? String(x.hx).replace('.', ',') : '', 'type="text" inputmode="decimal" placeholder="0"'))}${field('Horas nocturnas', inp('dHn', x.hn ? String(x.hn).replace('.', ',') : '', 'type="text" inputmode="decimal" placeholder="0"'))}</div>
     ${ns.length ? `<div class="flabel">Notas</div>${ns.map((n) => noteRow(n)).join('')}` : ''}
@@ -827,7 +838,8 @@ function actList() {
   const g = {}; L.slice(0, 400).forEach((a) => (g[a.date] = g[a.date] || []).push(a));
   return (q ? `<div class="dayh"><span>${plural(L.length, 'resultado', 'resultados')} en todos los meses</span></div>` : '') + Object.keys(g).map((d) => { const c = codeOf(d), p = r2(g[d].reduce((t, a) => t + actPts(a), 0)); return `<div class="dayh"><span>${relDate(d)}${c ? ` · ${SHIFTS[c].n}` : ''}</span><span>${plural(g[d].length, 'actuación', 'actuaciones')} · ${nt(p)} pts</span></div><div class="card" style="padding:2px 14px">${g[d].map(actRow).join('')}</div>`; }).join('');
 }
-const wMonth = (v) => `<div class="mhead"><button data-act="wShift" data-v="-1" aria-label="Mes anterior">‹</button><b>${ymName(v)}</b><button data-act="wShift" data-v="1" aria-label="Mes siguiente">›</button></div>`;
+function wMonths() { const t = todayIso().slice(0, 7), o = new Set(state.work.acts.map((a) => a.date.slice(0, 7))); for (let i = -12; i <= 2; i++) o.add(ymAdd(t, i)); o.add(ui.wM); return [...o].sort().reverse(); }
+const wMonth = (v) => `<div class="mhead"><button data-act="wShift" data-v="-1" aria-label="Mes anterior">‹</button><select class="msel" data-inp="wMonth" aria-label="Elegir mes">${wMonths().map((m) => `<option value="${m}" ${m === v ? 'selected' : ''}>${ymName(m)}</option>`).join('')}</select><button data-act="wShift" data-v="1" aria-label="Mes siguiente">›</button></div>`;
 const workViews = {
   acts() {
     const F = [['', 'Todas'], ['ate', '📄 Atestados'], ['pend', '⏳ Pendientes'], ['1', 'Operativa'], ['2', 'Tráfico'], ['3', 'Administrativo']];
@@ -845,7 +857,11 @@ const workViews = {
       return o + (b.b === 2 && den > 0 && den < MIN_DEN ? `<br><span class="late">Llevas ${plural(den, 'denuncia', 'denuncias')}: ${MIN_DEN - den === 1 ? 'falta 1' : `faltan ${MIN_DEN - den}`} para que puntúen</span>` : '');
     };
     const hist = Object.keys(state.work.mon).concat(state.work.acts.map((a) => a.date.slice(0, 7))).filter((v, i, a) => a.indexOf(v) === i).sort().reverse().slice(0, 12);
-    return `<div class="card">${wMonth(ym)}<div class="ptot"><b>${fmt(x.total)}</b><span>de 10 puntos</span></div>${x.zero ? `<div class="warnbox">${x.zero}</div>` : ''}
+    const n = monthLast(ym), t = todayIso(), byDay = {}; state.work.acts.filter((a) => a.date.startsWith(ym)).forEach((a) => { byDay[a.date] = r2((byDay[a.date] || 0) + actPts(a)); });
+    let cal = DAYS_S.map((d) => `<div class="h">${d}</div>`).join('') + '<div></div>'.repeat(dowIdx(parse(ym + '-01')));
+    for (let i = 1; i <= n; i++) { const d = `${ym}-${pad(i)}`, k = codeOf(d), v = byDay[d]; cal += `<button class="c ${k ? 'sbg s-' + k : ''} ${d === t ? 't' : ''} ${v ? '' : 'dim'}" data-act="dayPts" data-d="${d}" aria-label="${i}${v ? ', ' + nt(v) + ' puntos' : ''}"><span class="n">${i}</span><span class="k">${k ? SHIFT_TAG[k] : ''}</span><span class="m">${v ? '+' + nt(v) : ''}</span></button>`; }
+    return `<div class="card">${wMonth(ym)}<div class="cal scal pcal">${cal}</div><div class="note">Toca un día para apuntar los puntos de ese día.</div></div>
+    <div class="card mt"><div class="ptot"><b>${fmt(x.total)}</b><span>de 10 puntos</span></div>${x.zero ? `<div class="warnbox">${x.zero}</div>` : ''}
       ${x.B.map((b) => `<div class="pblk"><div class="lf"><span><b>${b.b}. ${b.name}</b></span><b>${fmt(b.v)} / ${fmt(b.max)}</b></div><div class="bar"><i style="width:${(b.v / b.max * 100).toFixed(1)}%"></i></div><small>${tip(b)}</small></div>`).join('')}</div>
     ${x.ap ? `<div class="warnbox">Este mes tienes ${plural(x.ap, 'día', 'días')} de asuntos propios. El reglamento habla de «permisos», ${x.ap > 2 ? 'así que si Jefatura los cuenta como ausencia te quedarías a 0. Pregúntalo' : 'así que pregunta si los cuentan como ausencia'}. Aquí no se han restado.</div>` : ''}
     ${head('Asistencia y resultado')}<div class="card"><div class="grid2">${field('Jornadas justificadas (baja, permiso)', inp('wJust', m.just || '', 'inputmode="numeric" placeholder="0"'))}${field('Faltas injustificadas', inp('wUnj', m.unj || '', 'inputmode="numeric" placeholder="0"'))}${field('Puntos oficiales', inp('wOf', m.of ? nt(m.of) : '', 'inputmode="decimal" placeholder="Según la lista"'))}${field('Tu puesto en la bolsa', inp('wPos', m.pos || '', 'inputmode="numeric" placeholder="1"'))}</div>
@@ -864,7 +880,7 @@ const workViews = {
     <div class="note" style="margin:8px 4px">Los trienios salen de sumar todo el tiempo desde tu primera fecha${c.gap ? `, menos ${plural(c.gap, 'mes', 'meses')} sin servicio` : ', como si no hubiera habido parones'}. El dato que vale es el que te haya reconocido el ayuntamiento.</div>` : ''}
     <div class="card mt"><div class="grid2">${field('Ingreso en Policía Local', inp('cPol', c.pol || '', 'type="date"'))}${field('Ingreso en el Ejército', inp('cArmy', c.army || '', 'type="date"'))}</div>${field('Meses sin servicio entre medias', inp('cGap', c.gap || '', 'inputmode="numeric" placeholder="0"'))}<div class="mt"><button class="btn-ghost" data-act="cfgSave">Guardar fechas</button></div></div>
     ${head('Juicios', '<button class="btn-ghost calbtn" data-act="noteNew" data-k="juicio">＋ Juicio</button>')}<div class="card" style="padding:4px 14px">${js.map((n) => noteRow(n, true)).join('') || '<div class="empty" style="padding:12px">Ninguno pendiente</div>'}</div>
-    ${head(`Horas en ${y}`)}<div class="card" style="padding:4px 14px">${li('Horas extra', hrs(st.hx))}${li('Horas nocturnas', hrs(st.hn))}</div><div class="note" style="margin:8px 4px">Se apuntan en Turnos, tocando el día.</div>`;
+    ${head(`Horas en ${y}`)}<div class="card" style="padding:4px 14px">${li('Horas extra', hrs(st.hx))}${Object.keys(HX_N).filter((k) => st.hxBy[k]).map((k) => li('· ' + HX_N[k], hrs(st.hxBy[k]) + ` <small class="sub">${k === 'P' ? '' : plural(st[k], 'turno', 'turnos')}</small>`)).join('')}${li('Horas nocturnas', hrs(st.hn))}</div><div class="note" style="margin:8px 4px">Se apuntan en Turnos, tocando el día.</div>`;
   }
 };
 views.trabajo = () => {
@@ -877,8 +893,16 @@ function ptsBox() {
     ${on.filter((k) => PTS[k].v).map((k) => `<div class="prow"><span>${PTS[k].n}<small>${nt(PTS[k].v)} cada una</small></span><span class="step"><button type="button" data-act="ptAdd" data-v="${k}" data-n="-1" aria-label="Quitar una">−</button><b>${p[k]}</b><button type="button" data-act="ptAdd" data-v="${k}" data-n="1" aria-label="Añadir una">＋</button></span></div>`).join('')}
     ${on.length ? `<div class="note">Suma <b>${nt(actPts({ pts: p }))} puntos</b>${p.den ? `. Las denuncias de tráfico puntúan a partir de ${MIN_DEN} al mes` : ''}</div>` : ''}`;
 }
-function actSheet(a) {
-  const e = a || { id: '', num: '', date: todayIso(), asu: '', ats: '', zone: '', hint: '', todo: '', done: false, pts: {} };
+/* Puntos rápidos de un día, sin número de carta. Las actuaciones con carta de ese día se ven aparte. */
+function dayPtsSheet(d) {
+  const q = state.work.acts.find((a) => a.id === 'p' + d), others = state.work.acts.filter((a) => a.date === d && a !== q), c = codeOf(d);
+  sel = { pts: { ...(q ? q.pts : {}) } };
+  openSheet(sheetTitle(longDate(d), c ? SHIFTS[c].t : 'Sin turno') + (others.length ? `<div class="flabel">Con número de carta</div>${others.map(actRow).join('')}` : '') +
+    `<div class="flabel">Puntos del día</div><div id="ptsBox">${ptsBox()}</div><div class="mt2"><button class="btn-gold" data-act="dayPtsSave" data-d="${d}">Guardar</button></div>
+    <div class="mt"><button class="btn-ghost wide" data-act="actNewOn" data-d="${d}">＋ Actuación con número de carta</button></div>`);
+}
+function actSheet(a, day) {
+  const e = a || { id: '', num: '', date: day || todayIso(), asu: '', ats: '', zone: '', hint: '', todo: '', done: false, pts: {} };
   sel = { pts: { ...e.pts } };
   openSheet(sheetTitle(a ? 'Editar actuación' : 'Nueva actuación') + `<div class="grid2">${field('Número de carta', inp('aNum', e.num, 'maxlength="30" placeholder="10421/2026"'))}${field('Fecha', inp('aDate', e.date, 'type="date"'))}</div>
     <div class="flabel">Qué fue (puedes marcar varias)</div><div id="ptsBox">${ptsBox()}</div>
@@ -1198,7 +1222,15 @@ const actions = {
   wFilter: (el) => { ui.wf = el.dataset.v; const x = $('.chips').scrollLeft; render(true); $('.chips').scrollLeft = x; },
   ptTog: (el) => { const k = el.dataset.v; if (sel.pts[k]) delete sel.pts[k]; else sel.pts[k] = 1; $('#ptsBox').innerHTML = ptsBox(); },
   ptAdd: (el) => { const k = el.dataset.v, n = clamp((sel.pts[k] || 0) + +el.dataset.n, 0, 99); if (n) sel.pts[k] = n; else delete sel.pts[k]; $('#ptsBox').innerHTML = ptsBox(); },
-  actEdit: (el) => actSheet(state.work.acts.find((x) => x.id === el.dataset.id)),
+  dayPts: (el) => dayPtsSheet(el.dataset.d),
+  dayPtsSave: (el) => {
+    const d = el.dataset.d, id = 'p' + d, q = state.work.acts.find((a) => a.id === id), pts = { ...sel.pts };
+    if (!Object.keys(pts).length) state.work.acts = state.work.acts.filter((a) => a !== q);
+    else if (q) q.pts = pts; else state.work.acts.push({ id, num: '', date: d, asu: 'Puntos del día', ats: '', zone: '', hint: '', todo: '', done: false, pts });
+    done(`Guardado · ${ymName(d.slice(0, 7)).toLowerCase()}: ${fmt(baremo(d.slice(0, 7)).total)} puntos`);
+  },
+  actNewOn: (el) => actSheet(null, el.dataset.d),
+  actEdit: (el) => { const a = state.work.acts.find((x) => x.id === el.dataset.id); if (a && a.id === 'p' + a.date) dayPtsSheet(a.date); else actSheet(a); },
   actSave: (el) => {
     const num = val('aNum'), date = val('aDate'), o = { num: str(num, 30), date, asu: str(val('aAsu'), 80), ats: str(val('aAts'), 30), zone: str(val('aZone'), 60), hint: str(val('aHint'), 160), todo: str(val('aTodo'), 120), pts: { ...sel.pts } };
     if (!isDate(date)) { toast('Fecha no válida'); return; }
@@ -1229,6 +1261,7 @@ const actions = {
 const inputs = {
   movQ: (el) => { ui.q = el.value; $('#movList').innerHTML = movList(); },
   movName: (el) => { if (sel.manual || (sel.type && sel.type !== 'g')) return; const c = detectCat(el.value); setPick('cat', c || ''); const h = $('#catHint'); if (h) h.textContent = c ? 'Categoría detectada' : 'Elige la categoría'; },
+  wMonth: (el) => { ui.wM = el.value; render(true); },
   workQ: (el) => { ui.wq = el.value; $('#actList').innerHTML = actList(); },
   noteKind: (el) => { if (!sel.manual) setPick('nk', noteKind(el.value)); }
 };
