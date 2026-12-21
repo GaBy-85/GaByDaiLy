@@ -485,3 +485,44 @@ input[type=date].in{min-height:47px;-webkit-appearance:none;appearance:none}
 .leg b,.lf b,.split b{white-space:nowrap}
 .leg b{font-size:13px}
 @media (max-width:350px){.split b{font-size:15px}.seg button{font-size:14px}}
+
+/* =====================================================================
+   v3 · Trabajo, UNIPRO y meses
+   ===================================================================== */
+.navbar b{font-size:11px;white-space:nowrap}
+.seg button{white-space:nowrap}
+.neg{color:#fb923c!important}.pos{color:#4ade80}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}
+.tri>div{padding:10px 8px;border-radius:14px;background:rgba(255,255,255,.07);text-align:center;min-width:0}
+.tri b{display:block;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tri span{font-size:12px;color:#b8c1d6}
+.mrow{display:grid;grid-template-columns:34px 1fr 76px;gap:10px;align-items:center;width:100%;padding:7px 8px;border-radius:12px;font-size:14px;text-align:left}
+.mrow.on{background:rgba(245,184,46,.13);box-shadow:inset 0 0 0 1px rgba(245,184,46,.4)}
+.mrow b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mbars{display:grid;gap:3px}
+.mbars i{display:block;height:7px;border-radius:4px;min-width:2px}
+.mbars .in{background:#4ade80}.mbars .ou{background:#f97316}
+.mhead button:disabled{opacity:.25}
+.tag{flex:none;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:9px;background:rgba(255,255,255,.1);color:#cdd5e8;white-space:nowrap}
+.grade{flex:none;text-align:right;font-size:25px;font-weight:800;color:#4ade80;line-height:1}
+.grade small{display:block;font-size:11.5px;font-weight:600;color:#b8c1d6;margin-top:3px}
+.grade.bad{color:#f87171}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:15px}
+.prow small{display:block;color:var(--mut);font-size:12.5px}
+.prow input.in{width:84px;text-align:center;flex:none}
+.step{display:flex;align-items:center;gap:12px;flex:none}
+.step button{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.1);font-size:18px;font-weight:700}
+.step b{min-width:22px;text-align:center;font-size:17px}
+.ptot{text-align:center;margin:10px 0 6px}
+.ptot b{display:block;font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;color:var(--gold);font-variant-numeric:tabular-nums}
+.ptot span{color:var(--mut);font-size:14px}
+.pblk{margin-top:14px}
+.pblk .lf{display:flex;justify-content:space-between;font-size:15px}
+.pblk .bar{margin-top:6px}
+.pblk small{display:block;color:var(--mut);font-size:12.5px;margin-top:5px;line-height:1.35}
+.mv .lt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field label{line-height:1.25}
+@media (max-width:350px){.tri b{font-size:14.5px}.seg button{font-size:13px}.mrow{grid-template-columns:30px 1fr 70px;gap:7px}.navbar b{font-size:10px}}
+.donutRow>.leg{min-width:0;flex:1}
+.leg>div>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){.donutRow{flex-direction:column;align-items:stretch}.donutRow .ringwrap{align-self:center}}

@@ -1,7 +1,7 @@
 /* GaByDaiLy · Service Worker: la app funciona sin conexión.
    Comparte dominio con GaByFiT en GitHub Pages, así que solo toca las cachés
    que empiezan por "gabydaily-". Al publicar cambios, sube el número de versión. */
-const CACHE = 'gabydaily-v2';
+const CACHE = 'gabydaily-v3';
 const ASSETS = [
   './index.html', './styles.css', './app.js', './manifest.json',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './avatar.png'

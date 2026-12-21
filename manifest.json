@@ -1,7 +1,7 @@
 {
   "name": "GaByDaiLy",
   "short_name": "GaByDaiLy",
-  "description": "Turnos 7/7, notas y economía del día a día.",
+  "description": "Turnos, trabajo, estudios y economía del día a día.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
