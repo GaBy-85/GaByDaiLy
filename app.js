@@ -325,6 +325,7 @@ function parsePay(text) {
 }
 const parsePays = (t) => String(t).split(/\r?\n/).map((x) => parsePay(x.trim())).filter(Boolean).slice(0, 50);
 const payUrl = (p) => `${location.origin}${location.pathname}?pay=1&amount=${numOk(p.amt) ? p.amt.toFixed(2) : ''}&merchant=${encodeURIComponent(p.name)}&date=${p.date}`;
+const appUrl = () => `webapp://${location.host}${location.pathname}`;
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let payQueue = [];
 
@@ -588,10 +589,10 @@ views.ajustes = () => {
     <div class="grid2">${field('Arranque', inp('setStart', state.shifts.start || '', 'type="date"'))}${field('Orden de turnos', `<select class="in full" id="setSeq">${['MTN', 'TNM', 'NMT', 'MNT', 'NTM', 'TMN'].map((s) => `<option ${s === state.shifts.seq.join('') ? 'selected' : ''} value="${s}">${s.split('').join(' → ')}</option>`).join('')}</select>`)}</div>
     <div class="mt"><button class="btn-ghost" data-act="patSave">Guardar patrón</button></div></div>
   <div class="card"><h3>Apple Pay automático</h3>
-    <div class="sub" style="line-height:1.45">En iPhone, los enlaces de Atajos se abren en Safari, y Safari no comparte datos con el icono instalado. Elige una forma y usa siempre la misma.</div>
-    <details open><summary>Opción A · Un toque, usando Safari</summary><ol class="steps"><li>Abre esta página en Safari e importa ahí tus datos.</li><li>Si quieres icono: Compartir → Añadir a pantalla de inicio y <b>desactiva «Abrir como app web»</b> (iOS 26 o posterior).</li><li>Atajos → Automatización → ＋ → <b>Transacción</b> (o Cartera). Elige tus tarjetas y «Ejecutar inmediatamente».</li><li>Acción <b>Codificar URL</b> con «Entrada del atajo» → <b>Importe</b>.</li><li>Otra acción <b>Codificar URL</b> con «Entrada del atajo» → <b>Comercio</b>.</li><li>Acción <b>Abrir URL</b> con este texto y las dos variables en su sitio:</li></ol><span class="code">${esc(u)}[Importe]&merchant=[Comercio]</span></details>
-    <details><summary>Opción B · Con el icono instalado</summary><ol class="steps"><li>Crea la misma automatización, pero cambia «Abrir URL» por <b>Texto</b> (el mismo enlace) y <b>Copiar al portapapeles</b>.</li><li>Abre GaByDaiLy y pulsa <b>📋 Pegar pago</b>.</li></ol><div class="note">El portapapeles solo guarda el último pago.</div></details>
-    <div class="btn-row mt"><button class="btn-ghost" data-act="payCopyBase">Copiar enlace base</button><button class="btn-ghost" data-act="payTest">Probar el modal</button></div></div>
+    <div class="sub" style="line-height:1.45">Safari y el icono instalado guardan los datos por separado. Usa siempre la misma forma.</div>
+    <details open><summary>Con el icono instalado</summary><ol class="steps"><li>Atajos → Automatización → ＋ → <b>Cartera</b> (o Transacción). Elige tus tarjetas y «Ejecutar inmediatamente».</li><li>Acción <b>Texto</b>: pega el enlace base y añade las variables de «Entrada del atajo», <b>Importe</b> y <b>Comercio</b>, en su sitio:<span class="code">${esc(u)}[Importe]&merchant=[Comercio]</span></li><li>Acción <b>Copiar al portapapeles</b> con ese texto.</li><li>Acción <b>Abrir URL</b> con esta dirección, sin nada más:<span class="code">${esc(appUrl())}</span></li><li>Al abrirse la app, pulsa <b>📋 Pegar pago</b> y guarda.</li></ol><div class="note">Copia la dirección desde el icono instalado, no desde Safari. El portapapeles solo guarda el último pago.</div></details>
+    <details><summary>Todo en Safari, sin pegar</summary><ol class="steps"><li>Importa tus datos en Safari. Si quieres icono, añádelo con <b>«Abrir como app web» desactivado</b>.</li><li>En la automatización, usa <b>Codificar URL</b> con el Importe y otra con el Comercio.</li><li>Acción <b>Abrir URL</b> con el enlace base y esos dos resultados. El modal se abre ya relleno.</li></ol></details>
+    <div class="btn-row mt"><button class="btn-ghost" data-act="payCopyBase">Copiar enlace base</button><button class="btn-ghost" data-act="payCopyApp">Copiar dirección de la app</button><button class="btn-ghost" data-act="payTest">Probar el modal</button></div></div>
   <div class="card"><h3>Copia de seguridad</h3><div class="sub">Tus datos solo están en este dispositivo. Exporta una copia de vez en cuando y guárdala en iCloud.</div>
     <div class="btn-row mt"><button class="btn-ghost" data-act="exportAll">⬇︎ Exportar todo</button><button class="btn-ghost" data-act="importAll">⬆︎ Importar</button></div><div class="note" id="storeInfo"></div></div>
   <div class="card"><h3>Foto de perfil</h3><div class="btn-row"><button class="btn-ghost" data-act="avatar">Cambiar foto</button>${state.avatar ? '<button class="btn-ghost" data-act="avatarReset">Usar avatar.png</button>' : ''}</div></div>
@@ -716,7 +717,8 @@ const actions = {
     if (payQueue.length) startPays(payQueue);
   },
   payCopy: async (el) => { if (await copyText(payUrl({ amt: readAmt('pAmt'), name: val('pName'), date: el.dataset.d }), 'Copiado: abre GaByDaiLy y pulsa «Pegar pago»')) closeSheet(); },
-  payCopyBase: () => copyText(`${location.origin}${location.pathname}?pay=1&amount=`, 'Enlace base copiado'),
+  payCopyBase: () => copyText(`${location.origin}${location.pathname}?pay=1&amount=&merchant=`, 'Enlace base copiado'),
+  payCopyApp: () => copyText(appUrl(), 'Dirección de la app copiada'),
   payTest: () => startPays([{ amt: 12.5, name: 'Mercadona', date: todayIso() }]),
   payPaste: async () => { let l = []; try { l = parsePays(await navigator.clipboard.readText()); } catch (e) { /* sin permiso */ } if (l.length) startPays(l); else pasteSheet(); },
   payText: () => { const l = parsePays(val('ppText')); if (l.length) startPays(l); else toast('No encuentro ningún pago en ese texto'); },
